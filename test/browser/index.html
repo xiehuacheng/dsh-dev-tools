@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>memo surface harness</title>
+<style>
+  body { font: 13px system-ui, sans-serif; margin: 0; background: #f6f6f7; min-height: 100vh; }
+  /* The composer sits at the bottom of the window, so the panel opens upward
+     into the page exactly as it does in the product. */
+  #root { position: fixed; left: 24px; bottom: 24px; }
+</style>
+<div id="root"></div>
+<script>
+  window.__errors = []
+  window.__writes = []
+  window.addEventListener('error', (event) => window.__errors.push('error: ' + event.message))
+  window.addEventListener('unhandledrejection', (event) => {
+    window.__errors.push('rejection: ' + (event.reason && event.reason.message ? event.reason.message : String(event.reason)))
+  })
+  window.__ModuleLoader__ = { load: (registration) => { window.__dshRegistration = registration } }
+</script>
+<!-- vendor.js is built by run.mjs from a local React; plugin.js is this
+     package's real client bundle, copied in unchanged. -->
+<script src="vendor.js"></script>
+<script src="plugin.js"></script>
+<script>
+  (function () {
+    const registration = window.__dshRegistration
+    // The same module contract the product's loader provides: `react` is the
+    // full react-dom (the panel portals through `ReactDOM.createPortal`), and
+    // `react-dom` is what this bundle asks for.
+    const plugin = registration.factory((specifier) => {
+      if (specifier === 'react') return window.React
+      if (specifier === 'react-dom') return window.ReactDOM
+      throw new Error('unexpected require(' + specifier + ')')
+    })
+
+    const registrations = []
+    const slots = {
+      register(options, component) { registrations.push({ options, component }); return () => {} },
+      inject(key, callback) { callback() },
+    }
+    // `#n=<encoded note>` sets the memo this project starts with.
+    const initial = location.hash.startsWith('#n=') ? decodeURIComponent(location.hash.slice(3)) : ''
+    const stored = { prompts: [], memos: {} }
+    if (initial !== '') stored.memos['/tmp/proj'] = initial
+
+    const settings = {
+      async describe() {
+        return { ok: true, value: { writable: true, namespaces: [{ ns: 'dev-tools', value: stored, revision: 1 }] } }
+      },
+      async update() { return { ok: true, value: {} } },
+      async mutate(ns, ops) {
+        window.__writes.push({ ns, ops })
+        for (const op of ops) {
+          if (op.path[0] !== 'memos') continue
+          if (op.op === 'set') stored.memos[op.path[1]] = op.value
+          if (op.op === 'unset') delete stored.memos[op.path[1]]
+        }
+        return { ok: true, value: {} }
+      },
+    }
+    plugin.apply({
+      get: (name) => (name === 'slots' ? slots : undefined),
+      effect: (fn) => fn(),
+      remote: { settings },
+    })
+
+    // The runner mounts other components (the failed-turn row) from here.
+    window.__plugin = plugin
+    window.__registrations = registrations
+
+    const memo = registrations.find((row) => row.options.id === 'dev-tools-memo')
+    window.__memoCount = registrations.length
+    if (memo === undefined) throw new Error('the memo entry was not registered')
+
+    const useSessions = (selector) => selector({ byId: { s1: { projectionValues: { agentPreset: 'dev' }, cwd: '/tmp/proj' } } })
+    window.__stored = stored
+    window.ReactDOMClient.createRoot(document.getElementById('root')).render(
+      window.React.createElement(memo.component, { sessionId: 's1', useSessions }),
+    )
+  })()
+</script>

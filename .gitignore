@@ -1,0 +1,7 @@
+# built on demand by test/browser/run.mjs
+test/browser/.work/
+
+node_modules/
+.DS_Store
+.env
+.env.*
