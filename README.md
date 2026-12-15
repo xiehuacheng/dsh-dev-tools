@@ -1,5 +1,7 @@
 # @orange/dsh-dev-tools
 
+> 这个仓库已并入 [`dsh-plugins`](https://github.com/xiehuacheng/dsh-plugins) monorepo，新位置：[`packages/dsh-dev-tools`](https://github.com/xiehuacheng/dsh-plugins/tree/main/packages/dsh-dev-tools)。
+
 三件工具：**快捷提示词** + **备忘录**（`dev` 模式的输入框工具），以及**失败重试**（所有模式都有）。
 
 装到 profile 之后，composer 工具栏里（输入框卡片内部）会多出两个入口：左边是提示词库，右边是备忘录。两者都属于 `dev` 模式，但各自独立——`dev` 模式本身不依赖这个包。
@@ -150,7 +152,7 @@ node repro-settings.mjs               # 见下
 ## 安装
 
 ```bash
-dsh plugin --profile web add github:xiehuacheng/dsh-dev-tools
+dsh plugin --profile web add 'github:xiehuacheng/dsh-plugins#path:/packages/dsh-dev-tools'
 ```
 
 然后重启 DSH。模式选择器里会出现 `dev`。
